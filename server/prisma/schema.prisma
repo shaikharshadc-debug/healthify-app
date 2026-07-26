@@ -1,0 +1,329 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  name         String
+  avatar       String?
+  level        Int      @default(1)
+  xp           Int      @default(0)
+  nextLevelXp  Int      @default(1000)
+  streakDays   Int      @default(1)
+  rankTitle    String   @default("Bronze Initiate")
+  persona      String   @default("standard")
+  isElderly    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile             Profile?
+  elderlyProfile      ElderlyProfile?
+  workouts            Workout[]
+  meals               Meal[]
+  waterLogs           WaterLog[]
+  healthMetrics       HealthMetric[]
+  recoveryScores      RecoveryScore[]
+  userAchievements    UserAchievement[]
+  posts               CommunityPost[]
+  comments            Comment[]
+  likes               Like[]
+  sentFriendships     Friendship[]           @relation("SentFriendships")
+  receivedFriendships Friendship[]           @relation("ReceivedFriendships")
+  challengesCreated   Challenge[]            @relation("CreatedChallenges")
+  challengeEntries    ChallengeParticipant[]
+  gymMembership       GymMember?
+  notifications       Notification[]
+}
+
+model Profile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age              Int
+  gender           String
+  heightCm         Float
+  weightKg         Float
+  targetWeightKg   Float
+  bmi              Float
+  bmiCategory      String
+  recommendedFocus String
+  activityLevel    String
+  sleepHours       Float    @default(7.5)
+  experience       String   @default("Intermediate")
+  primaryGoal      String   @default("Muscle Gain")
+  equipmentAccess  String   @default("full_gym")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model ElderlyProfile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mobilityLevel       String   @default("Mild Difficulty")
+  conditions          String[] // JSON array of stored conditions
+  systolicBp          Int      @default(120)
+  diastolicBp         Int      @default(80)
+  fastingSugar        Float    @default(95.0)
+  postMealSugar       Float    @default(130.0)
+  restingHr           Int      @default(68)
+  spO2                Float    @default(98.0)
+  jointPainLevel      String   @default("Mild")
+  previousFalls       Boolean  @default(false)
+  emergencyContact    String?
+  emergencyPhone      String?
+  doctorName          String?
+  doctorPhone         String?
+  bloodGroup          String?
+  allergies           String[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Workout {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  category        String
+  trainingSplit   String?
+  durationMinutes Int
+  caloriesBurned  Int
+  difficulty      String
+  selectionReason String?
+  isCompleted     Boolean  @default(false)
+  completedAt     DateTime?
+  createdAt       DateTime @default(now())
+
+  exercises WorkoutExercise[]
+}
+
+model WorkoutExercise {
+  id          String       @id @default(uuid())
+  workoutId   String
+  workout     Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  name        String
+  targetMuscle String
+  equipment   String
+  setsCount   Int
+  reps        String
+  restSeconds Int
+  sets        WorkoutSet[]
+}
+
+model WorkoutSet {
+  id          String          @id @default(uuid())
+  exerciseId  String
+  exercise    WorkoutExercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  setNumber   Int
+  repsDone    Int
+  weightKg    Float
+  isPr        Boolean         @default(false)
+}
+
+model Meal {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealType      String   // breakfast, lunch, dinner, snack
+  foodName      String
+  quantityLabel String
+  calories      Int
+  proteinGrams  Float
+  carbsGrams    Float
+  fatsGrams     Float
+  loggedAt      DateTime @default(now())
+}
+
+model FoodItem {
+  id           String @id @default(uuid())
+  name         String @unique
+  category     String // Indian, International, Fitness Meal, Snack
+  servingSize  String
+  calories     Int
+  proteinGrams Float
+  carbsGrams   Float
+  fatsGrams    Float
+}
+
+model WaterLog {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountLiters Float
+  createdAt    DateTime @default(now())
+}
+
+model HealthMetric {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  systolicBp   Int?
+  diastolicBp  Int?
+  fastingSugar Float?
+  restingHr    Int?
+  weightKg     Float?
+  createdAt    DateTime @default(now())
+}
+
+model RecoveryScore {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scorePercent   Int
+  stressScore    Int
+  readinessStatus String
+  explanation    String
+  createdAt      DateTime @default(now())
+}
+
+model Achievement {
+  id              String            @id @default(uuid())
+  title           String            @unique
+  description     String
+  iconName        String
+  category        String
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(uuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+}
+
+model CommunityPost {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content          String
+  workoutType      String?
+  groupCategory    String    @default("all")
+  mediaUrl         String?
+  achievementBadge String?
+  createdAt        DateTime  @default(now())
+  comments         Comment[]
+  likes            Like[]
+}
+
+model Comment {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime      @default(now())
+}
+
+model Like {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+}
+
+model Friendship {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("SentFriendships", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("ReceivedFriendships", fields: [receiverId], references: [id])
+  status     String   @default("PENDING") // PENDING, ACCEPTED
+  createdAt  DateTime @default(now())
+}
+
+model Challenge {
+  id           String                 @id @default(uuid())
+  creatorId    String
+  creator      User                   @relation("CreatedChallenges", fields: [creatorId], references: [id])
+  title        String
+  description  String
+  type         String                 // pushups, running, volume, streak
+  targetValue  Float
+  rewardXp     Int                    @default(200)
+  startDate    DateTime
+  endDate      DateTime
+  participants ChallengeParticipant[]
+}
+
+model ChallengeParticipant {
+  id          String    @id @default(uuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress    Float     @default(0.0)
+  isCompleted Boolean   @default(false)
+}
+
+model Gym {
+  id           String         @id @default(uuid())
+  name         String         @unique
+  logo         String
+  location     String
+  tagline      String?
+  rank         Int            @default(99)
+  battlePoints Int            @default(0)
+  wins         Int            @default(0)
+  losses       Int            @default(0)
+  bannerImage  String?
+  members      GymMember[]
+  gymChallenges GymChallenge[]
+}
+
+model GymMember {
+  id        String   @id @default(uuid())
+  gymId     String
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isMvp     Boolean  @default(false)
+  joinedAt  DateTime @default(now())
+}
+
+model GymChallenge {
+  id             String   @id @default(uuid())
+  gymId          String
+  gym            Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym1VolumeKg   Float    @default(0.0)
+  gym2Name       String
+  gym2Logo       String
+  gym2VolumeKg   Float    @default(0.0)
+  targetVolumeKg Float    @default(100000.0)
+  hoursRemaining Int      @default(24)
+}
+
+model DailyAdvisor {
+  id          String   @id @default(uuid())
+  date        DateTime @default(now())
+  foodTip     String
+  safetyTip   String
+  mythText    String
+  truthText   String
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
